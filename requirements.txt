@@ -1,0 +1,5 @@
+python-pptx==1.0.2
+XlsxWriter==3.2.9
+pillow>=11
+numpy>=2
+pymupdf>=1.26

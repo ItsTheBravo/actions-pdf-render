@@ -1,0 +1,6 @@
+﻿__pycache__/
+*.py[cod]
+*.pptx
+*.pdf
+out/
+.pytest_cache/

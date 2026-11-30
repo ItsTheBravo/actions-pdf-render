@@ -1,0 +1,48 @@
+# Makes a PDF of a synthetic test deck with LibreOffice on GitHub's machine, as a cloud build would, and keeps it as an
+# artifact so it can be compared with a PowerPoint PDF on a PC (tools/compare_pdfs.py). The deck is made by
+# tools/make_fixture.py, so it holds no real data.
+name: PDF render test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"   # Mondays 07:00 UTC: also proves the runner image still renders the deck
+  push:
+    branches: [main]
+    paths: ["tools/**", ".github/workflows/pdf-render.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - name: Make the synthetic deck
+        run: python tools/make_fixture.py sample.pptx
+      - name: Install LibreOffice and the fonts
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libreoffice-impress fonts-crosextra-carlito
+          soffice --version
+      - name: Make the PDF
+        run: |
+          start=$(date +%s)
+          soffice --headless --convert-to pdf --outdir out sample.pptx
+          echo "Converted in $(( $(date +%s) - start )) seconds"
+          ls -l out
+      - name: Check the PDF has every slide and its words
+        run: python tools/check_pdf.py out/sample.pdf --pages 4 --words "Weekly scorecard" "Distribution by region" "Trend"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfs
+          path: out/*.pdf
+          retention-days: 7
