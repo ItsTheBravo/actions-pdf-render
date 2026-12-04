@@ -1,5 +1,7 @@
 # CI and cloud PDF rendering
 
+[![Check](https://github.com/ItsTheBravo/actions-pdf-render/actions/workflows/check.yml/badge.svg)](https://github.com/ItsTheBravo/actions-pdf-render/actions/workflows/check.yml) [![PDF render](https://github.com/ItsTheBravo/actions-pdf-render/actions/workflows/pdf-render.yml/badge.svg)](https://github.com/ItsTheBravo/actions-pdf-render/actions/workflows/pdf-render.yml) [![Runs from a clean clone](https://github.com/ItsTheBravo/actions-pdf-render/actions/workflows/run-from-clone.yml/badge.svg)](https://github.com/ItsTheBravo/actions-pdf-render/actions/workflows/run-from-clone.yml)
+
 GitHub Actions workflows and small Python tools for moving report-building off a single PC: a code check on every push,
 and a scheduled test that renders a PowerPoint deck to PDF on a GitHub-hosted machine with LibreOffice, so the output can
 be compared with PowerPoint's own PDF before a build is moved to the cloud. This is a clean, standalone version of the
@@ -21,13 +23,34 @@ holds no client data.
 - **`tools/compare_pdfs.py`**: compares two PDFs of the same deck page by page (pixels that differ, words shared) and
   saves side-by-side images of the worst pages. Run it on a PC: real decks' PDFs are client data and never go to GitHub.
 
-## How to run
+## How to run it
 
+You need Git and Python 3.12.
+
+**Windows (PowerShell)**
 ```powershell
-py -m pip install -r requirements.txt pytest
-py -m pytest -q
-py tools/make_fixture.py sample.pptx
+git clone https://github.com/ItsTheBravo/actions-pdf-render.git
+cd actions-pdf-render
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt pytest
+python -m pytest -q
+python tools/make_fixture.py sample.pptx
 ```
+If PowerShell blocks `Activate.ps1`, skip it and type `.venv\Scripts\python` in place of `python`.
+
+**macOS**
+```bash
+git clone https://github.com/ItsTheBravo/actions-pdf-render.git
+cd actions-pdf-render
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt pytest
+python -m pytest -q
+python tools/make_fixture.py sample.pptx
+```
+
+The `run-from-clone` workflow runs these steps on Windows and macOS whenever this section changes.
 
 The render workflow needs GitHub's runners (it installs LibreOffice with `apt`). The local tests cover the scrubber and
 the PDF check; they do not run LibreOffice.
@@ -38,7 +61,10 @@ the PDF check; they do not run LibreOffice.
 - The deck under test is generated, and `scrub_deck.py` removes data from any real deck before it is used as a fixture.
 - Real decks, PDFs and photos are excluded by design and never committed.
 
-## What it proves
+## What this proves
 
-Using GitHub Actions to test a cloud migration safely: a repeatable render check, a way to make safe fixtures from real
-decks, and an automated comparison against the reference output.
+- Testing a cloud migration before making it: a scheduled job renders a deck to PDF on GitHub's machines and checks its page count and key text.
+- Safe test fixtures from real decks: a scrubber randomises every digit and chart value and strips embedded data, but keeps layouts, chart types and fonts.
+- A like-for-like comparison with the reference PDF, run on a PC so real output never leaves it.
+
+Built with Claude Code.
